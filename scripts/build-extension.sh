@@ -18,7 +18,7 @@ if [ ! -d "$APP" ]; then
     exit 1
 fi
 if [ ! -d "$ROOT/third_party/saturn/SaturnCore.xcframework" ]; then
-    echo "error: build SaturnCore.xcframework from saturn/crates/saturn-ffi first." >&2
+    echo "error: third_party/saturn/SaturnCore.xcframework is missing. Build it first with: bash scripts/build-ffi.sh" >&2
     exit 1
 fi
 

@@ -88,19 +88,49 @@ public sealed class AppDelegate : UIApplicationDelegate
         if (_main != null && !string.IsNullOrWhiteSpace(text) &&
             text.StartsWith("saturn://", StringComparison.OrdinalIgnoreCase))
         {
-            try
-            {
-                var result = ProfileImporter.Import(text);
-                _ = _main.Servers.ApplyImportAsync(result);
-                return true;
-            }
-            catch (Exception ex)
-            {
-                new iOSDialogService().Info("Import error", Humanize.FriendlyError(ex.Message));
-                return false;
-            }
+            _ = HandleInviteAsync(text);
+            return true;
         }
         return false;
+    }
+
+    private async Task HandleInviteAsync(string text)
+    {
+        try
+        {
+            var result = await _main!.Connection.Invites.HandleAsync(text.Trim());
+            InvokeOnMainThread(() =>
+            {
+                _main.Servers.Reload();
+                _main.Dashboard.NotifyProfileChanged();
+                if (!result.ProfileSaved) return;
+                _main.Navigate("dashboard");
+                if (Window?.RootViewController is UITabBarController tabs) tabs.SelectedIndex = 0;
+            });
+            if (!result.ProfileSaved)
+            {
+                new iOSDialogService().Info("Import error", Humanize.FriendlyError(result.Error ?? result.Message));
+            }
+            else if (result.Revoked)
+            {
+                new iOSDialogService().Info("Subscription revoked",
+                    "The profile was kept, but the invite link was revoked or is invalid.\n\n" + (result.Error ?? ""));
+            }
+            else if (result.Error != null)
+            {
+                new iOSDialogService().Info("Subscription failed to load",
+                    "The profile was saved. Refresh the subscription later.\n\n" + result.Error);
+            }
+            else if (!string.IsNullOrWhiteSpace(result.Warning))
+            {
+                AppLog.Warn("deeplink", result.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("deeplink", "Import failed: " + ex.Message);
+            new iOSDialogService().Info("Import error", Humanize.FriendlyError(ex.Message));
+        }
     }
 
     private static MainViewModel CreateMainViewModel()

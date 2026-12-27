@@ -18,6 +18,7 @@ concurrency:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
+  SATURN_REF: v1.0.0
 
 jobs:
   build-test-package:
@@ -30,6 +31,19 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      - name: Checkout Saturn native FFI source
+        uses: actions/checkout@v4
+        with:
+          repository: sartun-vpn/saturn
+          ref: ${{ env.SATURN_REF }}
+          path: .saturn-src
+          token: ${{ secrets.SATURN_REPO_TOKEN || github.token }}
+
+      - name: Setup Rust (iOS targets)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
 
       - name: Check shared UI contract
         shell: bash
@@ -73,6 +87,16 @@ jobs:
           command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
           chmod +x scripts/build-extension.sh
 
+      - name: Build SaturnCore.xcframework (SATURN v1.0.0 FFI)
+        shell: bash
+        env:
+          SATURN_SRC: ${{ github.workspace }}/.saturn-src
+        run: |
+          set -euo pipefail
+          chmod +x scripts/build-ffi.sh
+          bash scripts/build-ffi.sh
+          test -f third_party/saturn/SaturnCore.xcframework/Info.plist
+
       - name: Install .NET iOS workload
         shell: bash
         run: dotnet workload install ios
@@ -96,8 +120,7 @@ jobs:
           test -n "$sim_app"
           bash scripts/build-extension.sh Release iphonesimulator "$sim_app" arm64
           test -x "$sim_app/PlugIns/SaturnTunnel.appex/SaturnTunnel"
-          test -f "$sim_app/PlugIns/SaturnTunnel.appex/Frameworks/SaturnTunnel"
-          test -f "$sim_app/PlugIns/SaturnTunnel.appex/Frameworks/Info.plist"
+          test -f "$sim_app/PlugIns/SaturnTunnel.appex/Info.plist"
           ditto -c -k --sequesterRsrc --keepParent "$sim_app" artifacts/saturn-client-ios-simulator-arm64.zip
 
           dotnet build "$proj" -c Release -r ios-arm64 $tpv_arg -p:ValidateXcodeVersion=false -p:EnableCodeSigning=false -o artifacts/dev
@@ -105,8 +128,7 @@ jobs:
           test -n "$dev_app"
           bash scripts/build-extension.sh Release iphoneos "$dev_app" arm64
           test -x "$dev_app/PlugIns/SaturnTunnel.appex/SaturnTunnel"
-          test -f "$dev_app/PlugIns/SaturnTunnel.appex/Frameworks/SaturnTunnel"
-          test -f "$dev_app/PlugIns/SaturnTunnel.appex/Frameworks/Info.plist"
+          test -f "$dev_app/PlugIns/SaturnTunnel.appex/Info.plist"
           cp -R "$dev_app" artifacts/payload/Payload/
           (cd artifacts/payload && zip -ryq ../saturn-client-ios-unsigned.ipa Payload)
 

@@ -22,6 +22,5 @@ Saturn.app/
 third_party/saturn/*.xcframework/
 *.dSYM/
 *.zip
-!third_party/saturn-vpn/saturn-ios-1.3.0.zip
 *.mobileprovision
 *.p12
