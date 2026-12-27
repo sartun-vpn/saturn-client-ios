@@ -61,11 +61,9 @@ if [[ ! -f "$SATURN_SRC/Cargo.lock" ]]; then
 fi
 
 HEADERS_SRC="$SATURN_SRC/crates/saturn-ffi/include"
-for header in saturn_ffi.h module.modulemap; do
-  if [[ ! -f "$HEADERS_SRC/$header" ]]; then
-    fail "missing $HEADERS_SRC/$header (expected upstream saturn-ffi headers)."
-  fi
-done
+if [[ ! -f "$HEADERS_SRC/saturn_ffi.h" ]]; then
+  fail "missing $HEADERS_SRC/saturn_ffi.h (expected upstream saturn-ffi header)."
+fi
 
 echo "Using SATURN source: $SATURN_SRC"
 echo "Xcode: $(xcodebuild -version | tr '\n' ' ')"
@@ -144,7 +142,6 @@ fi
 
 mkdir -p "$TMP/headers"
 cp "$HEADERS_SRC/saturn_ffi.h" "$TMP/headers/saturn_ffi.h"
-cp "$HEADERS_SRC/module.modulemap" "$TMP/headers/module.modulemap"
 
 echo "Creating SaturnCore.xcframework (device arm64 + simulator $SIM_ARCHS)..."
 if ! xcodebuild -create-xcframework \
@@ -159,15 +156,14 @@ for required in Info.plist; do
     fail "SaturnCore.xcframework/$required is missing after creation."
   fi
 done
-for header in saturn_ffi.h module.modulemap; do
-  count="$(find "$TMP/SaturnCore.xcframework" -type f -name "$header" | wc -l | tr -d ' ')"
-  if [[ "$count" -lt 2 ]]; then
-    fail "expected $header in device and simulator slices, found $count copy(ies)."
-  fi
-done
+count="$(find "$TMP/SaturnCore.xcframework" -type f -name saturn_ffi.h | wc -l | tr -d ' ')"
+if [[ "$count" -lt 2 ]]; then
+  fail "expected saturn_ffi.h in device and simulator slices, found $count copy(ies)."
+fi
 
 mkdir -p "$OUT_DIR"
 rm -rf "$XCFRAMEWORK"
 mv "$TMP/SaturnCore.xcframework" "$XCFRAMEWORK"
+cp -f "$HEADERS_SRC/saturn_ffi.h" "$OUT_DIR/saturn_ffi.h"
 echo "Built $XCFRAMEWORK"
 echo "Device slice: aarch64-apple-ios; simulator slice: $SIM_ARCHS"

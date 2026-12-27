@@ -1,6 +1,5 @@
 import NetworkExtension
 import Foundation
-import SaturnCore
 
 /// Native iOS NetworkExtension Packet Tunnel powered by SATURN v1.0 Rust core (`SaturnCore.xcframework`).
 final class PacketTunnelProvider: NEPacketTunnelProvider {

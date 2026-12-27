@@ -20,6 +20,7 @@ DerivedData/
 Saturn.app/
 Saturn.app/
 third_party/saturn/*.xcframework/
+third_party/saturn/saturn_ffi.h
 *.dSYM/
 *.zip
 *.mobileprovision
