@@ -35,7 +35,7 @@ jobs:
       - name: Checkout Saturn native FFI source
         uses: actions/checkout@v4
         with:
-          repository: sartun-vpn/saturn
+          repository: saturn-vpn/saturn
           ref: ${{ env.SATURN_REF }}
           path: .saturn-src
           token: ${{ secrets.SATURN_REPO_TOKEN || github.token }}

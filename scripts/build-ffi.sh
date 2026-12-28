@@ -50,7 +50,7 @@ OUT_DIR="$ROOT/third_party/saturn"
 XCFRAMEWORK="$OUT_DIR/SaturnCore.xcframework"
 
 if [[ ! -d "$SATURN_SRC" ]]; then
-  fail "SATURN_SRC does not exist: $SATURN_SRC (clone sartun-vpn/saturn next to this repo or set SATURN_SRC)."
+  fail "SATURN_SRC does not exist: $SATURN_SRC (clone saturn-vpn/saturn next to this repo or set SATURN_SRC)."
 fi
 SATURN_SRC="$(cd "$SATURN_SRC" && pwd)"
 if [[ ! -f "$SATURN_SRC/Cargo.toml" || ! -f "$SATURN_SRC/crates/saturn-ffi/Cargo.toml" ]]; then
