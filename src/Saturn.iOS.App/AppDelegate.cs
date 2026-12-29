@@ -720,7 +720,7 @@ public sealed class ServersViewController(MainViewModel main) : UITableViewContr
                 "The current connection will be restarted with the selected server.",
                 UIAlertControllerStyle.Alert);
             alert.AddAction(UIAlertAction.Create("Cancel", UIAlertActionStyle.Cancel, _ => { }));
-            alert.AddAction(UIAlertAction.Create("Switch", UIAlertActionStyle.Default, _ =>
+            alert.AddAction(UIAlertAction.Create("Switch", UIAlertActionStyle.Default, action =>
             {
                 main.State.SelectProfile(item.Profile);
                 main.Servers.UpdateActiveFlags();
