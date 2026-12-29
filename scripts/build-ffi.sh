@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/build-ffi.sh
 
-Builds crates/saturn-ffi from the SATURN v1.0.0 Rust source for iOS and creates
+Builds crates/saturn-ffi from the SATURN v1.0.1 Rust source for iOS and creates
 third_party/saturn/SaturnCore.xcframework (static library + saturn_ffi.h + module.modulemap).
 
 Slices:

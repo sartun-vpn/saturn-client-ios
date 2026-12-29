@@ -1512,7 +1512,7 @@ internal sealed class iOSDialogService : IDialogService
 internal sealed class iOSLifecycle : IAppLifecycle
 {
     public string Version =>
-        NSBundle.MainBundle.ObjectForInfoDictionary("CFBundleShortVersionString")?.ToString() ?? "2.0.0";
+        NSBundle.MainBundle.ObjectForInfoDictionary("CFBundleShortVersionString")?.ToString() ?? "2.0.1";
     public string PlatformName => "iOS";
     public void Shutdown() { }
 }

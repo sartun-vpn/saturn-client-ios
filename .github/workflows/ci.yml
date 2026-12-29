@@ -18,7 +18,7 @@ concurrency:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  SATURN_REF: v1.0.0
+  SATURN_REF: v1.0.1
 
 jobs:
   build-test-package:
@@ -87,7 +87,7 @@ jobs:
           command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
           chmod +x scripts/build-extension.sh
 
-      - name: Build SaturnCore.xcframework (SATURN v1.0.0 FFI)
+      - name: Build SaturnCore.xcframework (SATURN v1.0.1 FFI)
         shell: bash
         env:
           SATURN_SRC: ${{ github.workspace }}/.saturn-src

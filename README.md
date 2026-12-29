@@ -22,7 +22,7 @@
 
 # Saturn for iOS
 
-An open-source native iOS VPN client, version **2.0.0**, built with **.NET 10 for iOS (UIKit)**, `NEPacketTunnelProvider`, and the shared portable [saturn-client-shared](https://github.com/saturn-vpn/saturn-client-shared) core (`shared/` submodule). Powered by the native **SATURN v1.0.0** Rust core through the C ABI/FFI: the Swift packet-tunnel extension imports `SaturnCore` from `SaturnCore.xcframework`, built from the upstream `saturn/crates/saturn-ffi` on top of `saturn-core`/`saturn-node` (Apache-2.0). The XCFramework is built at build time by `scripts/build-ffi.sh` into `third_party/saturn/SaturnCore.xcframework` and is not committed to this repository (it is git-ignored).
+An open-source native iOS VPN client, version **2.0.1**, built with **.NET 10 for iOS (UIKit)**, `NEPacketTunnelProvider`, and the shared portable [saturn-client-shared](https://github.com/saturn-vpn/saturn-client-shared) core (`shared/` submodule). Powered by the native **SATURN v1.0.1** Rust core through the C ABI/FFI: the Swift packet-tunnel extension imports `SaturnCore` from `SaturnCore.xcframework`, built from the upstream `saturn/crates/saturn-ffi` on top of `saturn-core`/`saturn-node` (Apache-2.0). The XCFramework is built at build time by `scripts/build-ffi.sh` into `third_party/saturn/SaturnCore.xcframework` and is not committed to this repository (it is git-ignored).
 
 ## What's included
 
@@ -30,13 +30,13 @@ An open-source native iOS VPN client, version **2.0.0**, built with **.NET 10 fo
   - `iOSAppPaths` — app container and App Group (`group.org.saturn.ui`) paths;
   - `iOSSecretProtector` — AES-256-GCM envelope encryption backed by `IIosKeychainBridge` (App Group Keychain Sharing + legacy `plain1:` compatibility);
   - `iOSVpnBackend` (`SupportsProxyMode = false`) — `NEPacketTunnelProvider` session state machine, MTU clamping (`576..1400`), and split-tunneling route compiler;
-  - `iOSEmbeddedEngineManager` — status-only manager reporting the embedded `SaturnCore.xcframework` as SATURN engine v1.0.0 (no runtime download).
+  - `iOSEmbeddedEngineManager` — status-only manager reporting the embedded `SaturnCore.xcframework` as SATURN engine v1.0.1 (no runtime download).
 - **`src/Saturn.iOS.App`** (`net10.0-ios`) — native UIKit app head featuring:
   - 5-tab UI (`Home`, `Servers`, `Routing`, `Logs`, `Settings`) with VoiceOver labels, animated orbital shield (`CADisplayLink` paused in background), haptic feedback, dark/light themes, swipe-to-delete servers, Kill Switch (On-Demand rule), and `saturn://` deep-link import;
   - `IosKeychainBridge` — persistent `SecKeyChain` storage with safe unsigned Simulator fallback;
   - `NetworkExtensionBridge` — `NEVpnConnection.StatusDidChangeNotification` observer, fail-fast error handling, proper disconnect wait, and App Group configuration;
   - `Assets.xcassets` (`AppIcon.appiconset`, `LaunchLogo.imageset`) and `LaunchScreen.storyboard`.
-- **`PacketTunnelExtension/`** — Swift `NEPacketTunnelProvider` linking the SATURN v1.0.0 `SaturnCore.xcframework` (C ABI/FFI from `saturn/crates/saturn-ffi`) with App Group and Keychain Sharing entitlements; `build-extension.sh` reports a missing XCFramework and asks you to build it from `saturn/crates/saturn-ffi` first.
+- **`PacketTunnelExtension/`** — Swift `NEPacketTunnelProvider` linking the SATURN v1.0.1 `SaturnCore.xcframework` (C ABI/FFI from `saturn/crates/saturn-ffi`) with App Group and Keychain Sharing entitlements; `build-extension.sh` reports a missing XCFramework and asks you to build it from `saturn/crates/saturn-ffi` first.
 - **`scripts/build-extension.sh`** — builds `SaturnTunnel.appex`, syncs bundle version from `Saturn.app`, and embeds the frameworks into `Saturn.app/PlugIns`.
 - **`tests/Saturn.iOS.Tests`** — unit tests for iOS adapters and packet tunnel configuration.
 
@@ -60,7 +60,7 @@ dotnet test Saturn.iOS.slnx -c Release --no-build
 
 ### Build the native SATURN engine (`SaturnCore.xcframework`, macOS only)
 
-`PacketTunnelExtension/project.yml` links `../third_party/saturn/SaturnCore.xcframework`. Build it on macOS with Xcode from `saturn/crates/saturn-ffi` (SATURN v1.0.0) before building the packet-tunnel extension:
+`PacketTunnelExtension/project.yml` links `../third_party/saturn/SaturnCore.xcframework`. Build it on macOS with Xcode from `saturn/crates/saturn-ffi` (SATURN v1.0.1) before building the packet-tunnel extension:
 
 ```bash
 # sibling saturn checkout next to this repo, or set SATURN_SRC=/path/to/saturn
@@ -70,7 +70,7 @@ rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
 bash scripts/build-ffi.sh
 ```
 
-The script builds `cargo build --locked --release -p saturn-ffi` for device `aarch64-apple-ios`, simulator `aarch64-apple-ios-sim`, and (when available) simulator `x86_64-apple-ios`, lipo-combines the simulator libraries, copies the upstream `saturn_ffi.h` and `module.modulemap`, and runs `xcodebuild -create-xcframework` (device arm64 slice + simulator arm64/x86_64 fat slice). The result is `third_party/saturn/SaturnCore.xcframework` with headers in both slices. CI checks out `saturn-vpn/saturn` at `v1.0.0` into `.saturn-src`, installs the Rust iOS targets, and runs `scripts/build-ffi.sh` before `scripts/build-extension.sh`.
+The script builds `cargo build --locked --release -p saturn-ffi` for device `aarch64-apple-ios`, simulator `aarch64-apple-ios-sim`, and (when available) simulator `x86_64-apple-ios`, lipo-combines the simulator libraries, copies the upstream `saturn_ffi.h` and `module.modulemap`, and runs `xcodebuild -create-xcframework` (device arm64 slice + simulator arm64/x86_64 fat slice). The result is `third_party/saturn/SaturnCore.xcframework` with headers in both slices. CI checks out `saturn-vpn/saturn` at `v1.0.1` into `.saturn-src`, installs the Rust iOS targets, and runs `scripts/build-ffi.sh` before `scripts/build-extension.sh`.
 
 ### Build the native iOS app (`net10.0-ios`, macOS + Xcode + `xcodegen` + `.NET` iOS workload)
 

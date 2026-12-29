@@ -46,7 +46,7 @@ public sealed class iOSEmbeddedEngineManager : IEngineManager
 {
     private readonly string _version;
 
-    public iOSEmbeddedEngineManager(string version = "1.0.0") => _version = version;
+    public iOSEmbeddedEngineManager(string version = "1.0.1") => _version = version;
 
     public string ExecutableFileName => "SaturnCore.xcframework";
     public string? BundledExecutablePath => "embedded://SaturnCore.xcframework";

@@ -9,9 +9,9 @@
     <key>CFBundleIdentifier</key>
     <string>org.saturn.ui.ios</string>
     <key>CFBundleVersion</key>
-    <string>5</string>
+    <string>6</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.0.0</string>
+    <string>2.0.1</string>
     <key>XSAppIconAssets</key>
     <string>Assets.xcassets/AppIcon.appiconset</string>
     <key>UILaunchStoryboardName</key>

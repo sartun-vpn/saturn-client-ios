@@ -339,7 +339,7 @@ public class iOSPlatformTests
         Assert.False(new iOSStartupService().IsSupported);
         Assert.True(new iOSProtocolService().IsSupported);
 
-        var engine = new iOSEmbeddedEngineManager("1.0.0").Find();
+        var engine = new iOSEmbeddedEngineManager("1.0.1").Find();
         Assert.NotNull(engine);
         Assert.True(engine!.IsBundled);
         Assert.Equal("SaturnCore.xcframework", new iOSEmbeddedEngineManager().ExecutableFileName);
