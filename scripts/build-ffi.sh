@@ -142,6 +142,12 @@ fi
 
 mkdir -p "$TMP/headers"
 cp "$HEADERS_SRC/saturn_ffi.h" "$TMP/headers/saturn_ffi.h"
+cat > "$TMP/headers/module.modulemap" <<'EOF'
+module SaturnCore {
+    header "saturn_ffi.h"
+    export *
+}
+EOF
 
 echo "Creating SaturnCore.xcframework (device arm64 + simulator $SIM_ARCHS)..."
 if ! xcodebuild -create-xcframework \
@@ -160,10 +166,15 @@ count="$(find "$TMP/SaturnCore.xcframework" -type f -name saturn_ffi.h | wc -l |
 if [[ "$count" -lt 2 ]]; then
   fail "expected saturn_ffi.h in device and simulator slices, found $count copy(ies)."
 fi
+mm_count="$(find "$TMP/SaturnCore.xcframework" -type f -name module.modulemap | wc -l | tr -d ' ')"
+if [[ "$mm_count" -lt 2 ]]; then
+  fail "expected module.modulemap in device and simulator slices, found $mm_count copy(ies)."
+fi
 
 mkdir -p "$OUT_DIR"
 rm -rf "$XCFRAMEWORK"
 mv "$TMP/SaturnCore.xcframework" "$XCFRAMEWORK"
 cp -f "$HEADERS_SRC/saturn_ffi.h" "$OUT_DIR/saturn_ffi.h"
+cp -f "$TMP/headers/module.modulemap" "$OUT_DIR/module.modulemap"
 echo "Built $XCFRAMEWORK"
 echo "Device slice: aarch64-apple-ios; simulator slice: $SIM_ARCHS"

@@ -44,6 +44,17 @@ xcodebuild build \
     >/dev/null
 
 EXTENSION="$BUILD_DIR/Build/Products/${CONFIG}-${SDK}/SaturnTunnel.appex"
+if [ -f "$APP/Info.plist" ] && [ -f "$EXTENSION/Info.plist" ] && [ -x /usr/libexec/PlistBuddy ]; then
+    APP_SHORT_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" 2>/dev/null || true)"
+    APP_BUILD_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist" 2>/dev/null || true)"
+    if [ -n "$APP_SHORT_VER" ]; then
+        /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_SHORT_VER" "$EXTENSION/Info.plist"
+    fi
+    if [ -n "$APP_BUILD_VER" ]; then
+        /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $APP_BUILD_VER" "$EXTENSION/Info.plist"
+    fi
+fi
+
 mkdir -p "$APP/PlugIns"
 rm -rf "$APP/PlugIns/SaturnTunnel.appex"
 cp -R "$EXTENSION" "$APP/PlugIns/SaturnTunnel.appex"

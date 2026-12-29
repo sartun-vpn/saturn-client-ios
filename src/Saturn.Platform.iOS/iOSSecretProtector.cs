@@ -1,6 +1,8 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using Saturn.Core.Platform;
+using Saturn.Core.Utils;
 
 namespace Saturn.Platform.iOS;
 
@@ -21,10 +23,11 @@ public sealed class iOSSecretProtector : ISecretProtector
     public const string DefaultService = "org.saturn.ui.ios.vault";
     public const string DefaultAccount = "master-key";
     public const string DefaultAccessGroup = "group.org.saturn.ui";
+    private const int MaxPreservedUndecryptable = 1024;
 
     private readonly IIosKeychainBridge _keychain;
     private readonly string _accessGroup;
-    private readonly Base64SecretProtector _legacy = new();
+    private readonly ConcurrentDictionary<string, byte> _preservedUndecryptable = new(StringComparer.Ordinal);
 
     public iOSSecretProtector(IIosKeychainBridge? keychain = null, string accessGroup = DefaultAccessGroup)
     {
@@ -32,13 +35,18 @@ public sealed class iOSSecretProtector : ISecretProtector
         _accessGroup = accessGroup;
     }
 
+    public bool HasUnprotectFailures => !_preservedUndecryptable.IsEmpty;
+    public int UndecryptableCount => _preservedUndecryptable.Count;
+
     public string Protect(string? value)
     {
         if (string.IsNullOrEmpty(value)) return "";
+        if (_preservedUndecryptable.ContainsKey(value)) return value;
+
+        var key = GetOrCreateMasterKey();
+        var plaintext = Encoding.UTF8.GetBytes(value);
         try
         {
-            var key = GetOrCreateMasterKey();
-            var plaintext = Encoding.UTF8.GetBytes(value);
             var nonce = RandomNumberGenerator.GetBytes(12);
             var tag = new byte[16];
             var ciphertext = new byte[plaintext.Length];
@@ -51,48 +59,159 @@ public sealed class iOSSecretProtector : ISecretProtector
             ciphertext.CopyTo(payload, 28);
             return Prefix + Convert.ToBase64String(payload);
         }
-        catch
+        finally
         {
-            return _legacy.Protect(value);
+            CryptographicOperations.ZeroMemory(plaintext);
+            CryptographicOperations.ZeroMemory(key);
         }
     }
 
     public string Unprotect(string? value)
     {
         if (string.IsNullOrEmpty(value)) return "";
-        if (value.StartsWith(Prefix, StringComparison.Ordinal))
+
+        if (value.StartsWith(Base64SecretProtector.Prefix, StringComparison.Ordinal))
         {
+            byte[]? legacyBytes = null;
             try
             {
-                var payload = Convert.FromBase64String(value[Prefix.Length..]);
-                if (payload.Length < 28) return "";
-                var key = GetOrCreateMasterKey();
-                var plaintext = new byte[payload.Length - 28];
-                using var aes = new AesGcm(key, 16);
-                aes.Decrypt(payload.AsSpan(0, 12), payload.AsSpan(28), payload.AsSpan(12, 16), plaintext);
-                return Encoding.UTF8.GetString(plaintext);
+                legacyBytes = Convert.FromBase64String(value[Base64SecretProtector.Prefix.Length..]);
+                return Encoding.UTF8.GetString(legacyBytes);
             }
-            catch
+            catch (FormatException ex)
             {
-                return "";
+                AppLog.Warn("security", "Preserving undecryptable legacy secret record: " + ex.Message);
+                RememberUndecryptable(value);
+                return value;
+            }
+            finally
+            {
+                if (legacyBytes != null) CryptographicOperations.ZeroMemory(legacyBytes);
             }
         }
-        if (value.StartsWith(Base64SecretProtector.Prefix, StringComparison.Ordinal))
-            return _legacy.Unprotect(value);
-        return "";
+
+        if (!value.StartsWith(Prefix, StringComparison.Ordinal)) return value;
+
+        byte[] payload;
+        try
+        {
+            payload = Convert.FromBase64String(value[Prefix.Length..]);
+        }
+        catch (FormatException ex)
+        {
+            AppLog.Warn("security", "Preserving malformed iOS secret record: " + ex.Message);
+            RememberUndecryptable(value);
+            return value;
+        }
+
+        if (payload.Length < 28)
+        {
+            CryptographicOperations.ZeroMemory(payload);
+            AppLog.Warn("security", "Preserving truncated iOS secret record.");
+            RememberUndecryptable(value);
+            return value;
+        }
+
+        var key = TryGetMasterKey();
+        if (key == null)
+        {
+            CryptographicOperations.ZeroMemory(payload);
+            AppLog.Warn("security", "iOS Keychain master key unavailable; preserving encrypted record.");
+            RememberUndecryptable(value);
+            return value;
+        }
+
+        var plaintext = new byte[payload.Length - 28];
+        try
+        {
+            using var aes = new AesGcm(key, 16);
+            aes.Decrypt(payload.AsSpan(0, 12), payload.AsSpan(28), payload.AsSpan(12, 16), plaintext);
+            return Encoding.UTF8.GetString(plaintext);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("security", $"Failed to decrypt iOS secret record ({ex.GetType().Name}); preserving encrypted record.");
+            RememberUndecryptable(value);
+            return value;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(payload);
+            CryptographicOperations.ZeroMemory(key);
+            CryptographicOperations.ZeroMemory(plaintext);
+        }
+    }
+
+    private byte[]? TryGetMasterKey()
+    {
+        string? existing;
+        try
+        {
+            existing = _keychain.Load(DefaultService, DefaultAccount, _accessGroup);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("security", "Failed to read iOS Keychain master key: " + ex.Message);
+            return null;
+        }
+
+        if (existing == null) return null;
+
+        try
+        {
+            var bytes = Convert.FromBase64String(existing.Trim());
+            if (bytes.Length == 32) return bytes;
+            CryptographicOperations.ZeroMemory(bytes);
+            AppLog.Warn("security", "Invalid iOS Keychain master key length.");
+            return null;
+        }
+        catch (FormatException ex)
+        {
+            AppLog.Warn("security", "Invalid iOS Keychain master key format: " + ex.Message);
+            return null;
+        }
     }
 
     private byte[] GetOrCreateMasterKey()
     {
         var existing = _keychain.Load(DefaultService, DefaultAccount, _accessGroup);
-        if (!string.IsNullOrWhiteSpace(existing))
+        if (existing != null)
         {
-            var bytes = Convert.FromBase64String(existing);
-            if (bytes.Length == 32) return bytes;
+            byte[] bytes;
+            try
+            {
+                bytes = Convert.FromBase64String(existing.Trim());
+            }
+            catch (FormatException ex)
+            {
+                throw new CryptographicException("Invalid iOS Keychain master key format.", ex);
+            }
+            if (bytes.Length != 32)
+            {
+                CryptographicOperations.ZeroMemory(bytes);
+                throw new CryptographicException("Invalid iOS Keychain master key length.");
+            }
+            return bytes;
         }
+
         var created = RandomNumberGenerator.GetBytes(32);
-        _keychain.Save(DefaultService, DefaultAccount, _accessGroup, Convert.ToBase64String(created));
-        return created;
+        try
+        {
+            _keychain.Save(DefaultService, DefaultAccount, _accessGroup, Convert.ToBase64String(created));
+            return created;
+        }
+        catch
+        {
+            CryptographicOperations.ZeroMemory(created);
+            throw;
+        }
+    }
+
+    private void RememberUndecryptable(string record)
+    {
+        if (_preservedUndecryptable.Count >= MaxPreservedUndecryptable)
+            _preservedUndecryptable.Clear();
+        _preservedUndecryptable[record] = 0;
     }
 
     private sealed class InMemoryIosKeychain : IIosKeychainBridge
