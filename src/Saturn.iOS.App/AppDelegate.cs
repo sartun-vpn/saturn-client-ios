@@ -12,6 +12,7 @@ using Saturn.AppLogic;
 using Saturn.Core.Models;
 using Saturn.Core.Platform;
 using Saturn.Core.State;
+using Saturn.Core.Toml;
 using Saturn.Core.Utils;
 using Saturn.Platform.iOS;
 using Saturn.Presentation;
@@ -33,7 +34,7 @@ public sealed class AppDelegate : UIApplicationDelegate
     private MainViewModel? _main;
     private NetworkExtensionBridge? _bridge;
 
-    public override bool FinishedLaunching(UIApplication application, NSDictionary launchOptions)
+    public override bool FinishedLaunching(UIApplication application, NSDictionary? launchOptions)
     {
         Window = new UIWindow(UIScreen.MainScreen.Bounds);
         (_main, _bridge) = CreateMainViewModel();
