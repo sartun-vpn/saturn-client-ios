@@ -22,7 +22,7 @@
 
 # Saturn for iOS
 
-An open-source native iOS VPN client, version **2.0.1**, built with **.NET 10 for iOS (UIKit)**, `NEPacketTunnelProvider`, and the shared portable [saturn-client-shared](https://github.com/saturn-vpn/saturn-client-shared) core (`shared/` submodule). Powered by the native **SATURN v1.0.1** Rust core through the C ABI/FFI: the Swift packet-tunnel extension imports `SaturnCore` from `SaturnCore.xcframework`, built from the upstream `saturn/crates/saturn-ffi` on top of `saturn-core`/`saturn-node` (Apache-2.0). The XCFramework is built at build time by `scripts/build-ffi.sh` into `third_party/saturn/SaturnCore.xcframework` and is not committed to this repository (it is git-ignored).
+An open-source native iOS VPN client, version **2.0.1**, built with **.NET 10 for iOS (UIKit)**, `NEPacketTunnelProvider`, and the shared portable [saturn-client-shared](https://github.com/saturn-vpn/saturn-client-shared) core (`shared/` submodule). Powered by the native **SATURN v1.0.1** Rust core through the C ABI/FFI: the Swift packet-tunnel extension imports `SaturnCore` from `SaturnCore.xcframework`, built from the upstream `saturn/crates/saturn-ffi` on top of `saturn-core`/`saturn-node` (MIT). The XCFramework is built at build time by `scripts/build-ffi.sh` into `third_party/saturn/SaturnCore.xcframework` and is not committed to this repository (it is git-ignored).
 
 ## What's included
 
@@ -83,4 +83,4 @@ Full documentation is available at [https://saturn-vpn.github.io/clients/ios](ht
 
 ## Attribution & License
 
-Application code is licensed under the **MIT License** ([LICENSE](LICENSE)). The upstream Saturn engine sources (`saturn/crates`, Saturn VPN Contributors / Saturn) and `SaturnCore.xcframework` built from them are licensed under **Apache-2.0**; see `third_party/saturn/LICENSE`.
+Application code is licensed under the **MIT License** ([LICENSE](LICENSE)). The upstream Saturn engine sources (`saturn/crates`, Saturn Contributors) and `SaturnCore.xcframework` built from them are licensed under **MIT**; see [third_party/saturn/LICENSE](third_party/saturn/LICENSE).
